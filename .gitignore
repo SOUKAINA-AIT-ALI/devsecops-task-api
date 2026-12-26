@@ -1,0 +1,9 @@
+target/
+.maven-repository/
+.idea/
+.vscode/
+*.iml
+*.log
+.env
+Thumbs.db
+.DS_Store
