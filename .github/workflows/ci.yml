@@ -47,3 +47,20 @@ jobs:
           --workdir /src
           semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
           semgrep scan --config p/java --metrics=off /src
+
+  gitleaks:
+    name: Détection des secrets Gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt avec son historique
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Analyser l’historique Git
+        run: >-
+          docker run --rm
+          --volume "${GITHUB_WORKSPACE}:/path:ro"
+          --workdir /path
+          zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git --redact /path
