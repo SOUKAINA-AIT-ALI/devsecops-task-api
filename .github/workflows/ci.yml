@@ -32,3 +32,18 @@ jobs:
         with:
           name: task-api-jar
           path: target/task-api-0.0.1-SNAPSHOT.jar
+
+  semgrep:
+    name: Analyse SAST Semgrep
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Analyser le code Java
+        run: >-
+          docker run --rm
+          --volume "${GITHUB_WORKSPACE}:/src:ro"
+          --workdir /src
+          semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+          semgrep scan --config p/java --metrics=off /src
