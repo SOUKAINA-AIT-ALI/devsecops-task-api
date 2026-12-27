@@ -50,13 +50,15 @@ La dernière commande doit échouer : le digest de la copie a changé et ne corr
 - **Cosign** est un outil Sigstore de signature et de vérification, en particulier pour les images de conteneurs et les artefacts OCI. Il peut servir de solution de démonstration si les attestations GitHub ne sont pas disponibles.
 - **SLSA** est un cadre de niveaux et d’exigences pour renforcer la chaîne de production logicielle. Une provenance indique les sources et le processus de construction; elle ne suffit pas, à elle seule, à établir un niveau SLSA supérieur ni à prouver l’absence de vulnérabilités.
 
-## Résultats à compléter après l’exécution
+## Résultats de l’exécution
 
 | Vérification | Résultat |
 |---|---|
-| Run `Java CI` sur `main` et génération de l’attestation | À relever après la fusion |
-| Vérification du JAR téléchargé | À relever avec `gh attestation verify` |
-| Dépôt, workflow, commit et identité associés | À relever dans la sortie de vérification |
-| Vérification de la copie modifiée | Doit échouer; résultat à relever |
+| Run `Java CI` sur `main` et génération de l’attestation | Réussi; une attestation chargée depuis l’API GitHub |
+| Vérification du JAR téléchargé | Réussie; digest SHA-256 `e4dbb8aa1477dc12fb1104f945ea48c086b27346e78ad5fac27ab6663bb259e` |
+| Type de provenance | `https://slsa.dev/provenance/v1` |
+| Dépôt source et dépôt signataire | `SOUKAINA-AIT-ALI/devsecops-task-api` |
+| Workflow et identité signataires | `.github/workflows/ci.yml@refs/heads/main`; identité OIDC GitHub Actions (`https://token.actions.githubusercontent.com`) |
+| Vérification de la copie modifiée | Échec attendu : l’API GitHub renvoie HTTP 404 pour son digest SHA-256 `d142cc4104b35e504d946405794f912c6d1eea31c11d6b7ce093cb9da3fe8cb9`; aucune attestation ne correspond à cette copie |
 
 Références : [GitHub Artifact Attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations), [actions/attest](https://github.com/actions/attest).
