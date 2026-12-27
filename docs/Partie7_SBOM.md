@@ -2,7 +2,7 @@
 
 ## Génération avec Syft
 
-Syft 1.58.0 a généré un inventaire au format CycloneDX JSON à partir du JAR construit :
+Syft v1.58.0 a généré un inventaire au format CycloneDX JSON à partir du JAR construit :
 
 ```powershell
 docker run --rm -v "${PWD}:/project" anchore/syft:v1.58.0 scan /project/target/task-api-0.0.1-SNAPSHOT.jar -o table -o cyclonedx-json=/project/target/task-api.cdx.json
@@ -22,7 +22,7 @@ Résultat : **0 vulnérabilité détectée** dans les composants représentés p
 
 ## Intégration dans GitHub Actions
 
-Après la compilation et les tests Maven, le workflow utilise Syft 1.58.0 pour générer `target/task-api.cdx.json` au format CycloneDX JSON. L'action Syft est épinglée sur le commit complet `dfcb83b97731532d72be422cbc51ee64adb6fd56` (v0.24.4). Le workflow publie ensuite le fichier sous l'artefact `task-api-sbom`, en conservant la permission générale `contents: read`.
+Après la compilation et les tests Maven, le workflow utilise Syft v1.58.0 pour générer `target/task-api.cdx.json` au format CycloneDX JSON. L'action Syft est épinglée sur le commit complet `dfcb83b97731532d72be422cbc51ee64adb6fd56` (v0.24.4). Le workflow publie ensuite le fichier sous l'artefact `task-api-sbom`, en conservant la permission générale `contents: read`.
 
 Lors de l'exécution du workflow, vérifier dans l'onglet **Actions** que le job `build` réussit et que l'artefact `task-api-sbom` est disponible. Le JAR continue d'être publié séparément sous `task-api-jar`.
 

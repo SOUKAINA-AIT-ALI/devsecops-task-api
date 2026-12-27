@@ -33,7 +33,7 @@ jobs:
           file: target/task-api-0.0.1-SNAPSHOT.jar
           format: cyclonedx-json
           output-file: target/task-api.cdx.json
-          syft-version: 1.58.0
+          syft-version: v1.58.0
           upload-artifact: false
 
       - name: Publier le SBOM
