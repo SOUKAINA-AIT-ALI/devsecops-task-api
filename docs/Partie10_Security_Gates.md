@@ -15,7 +15,7 @@ Le drapeau `--error` est nécessaire pour que `semgrep scan` retourne un code d�
 
 | # | Scénario et risque | Outil | Observation et traitement |
 |---|---|---|---|
-| 1 | Appel à MD5, algorithme de hachage cryptographique faible | Semgrep | Semgrep a identifié la règle `java.lang.security.audit.crypto.use-of-md5.use-of-md5`; le code de démonstration a été retiré. Le test du gate dans GitHub Actions reste à effectuer sur cette branche. |
+| 1 | Appel à MD5, algorithme de hachage cryptographique faible | Semgrep | Le job SAST de la PR a échoué avec le fichier de laboratoire MD5. Après retrait du fichier, Semgrep a réussi sur la PR mise à jour. La règle correspondante est `java.lang.security.audit.crypto.use-of-md5.use-of-md5`. |
 | 2 | Clé AWS fictive ajoutée dans une branche de laboratoire | Gitleaks | Le job Gitleaks a échoué sur la PR de test; la PR a été fermée sans fusion et la branche supprimée. La valeur était fictive. |
 | 3 | Tomcat embarqué vulnérable, `CVE-2026-118028`, sévérité CRITICAL, version `11.0.27` | Trivy SCA | Une version corrigée `11.0.29` était disponible. Tomcat a été mis à jour et le scan Maven ultérieur a rapporté zéro vulnérabilité. |
 | 4 | Dockerfile exécuté en root, règle Trivy `DS-0002` HIGH | Trivy config | Le compte a été remplacé par l’UID/GID non privilégié `10001:10001`. Le scan suivant ne trouvait plus `DS-0002`; il restait la recommandation LOW `DS-0026` sur HEALTHCHECK. |
@@ -31,9 +31,10 @@ Chaque finding doit être examiné dans son contexte avant de proposer une corre
 
 | Vérification | État |
 |---|---|
-| Règle de blocage Semgrep avec `--error` | Configurée; essai GitHub Actions sur cette branche à réaliser |
+| Règle de blocage Semgrep avec `--error` | Configurée; échec observé sur l’exemple MD5 |
 | Gate Gitleaks | Échec observé sur une PR de test antérieure |
-| Correction puis succès du pipeline après l’essai SAST | À relever après le test sur cette branche |
-| Captures des deux jobs et des scénarios | À conserver localement dans `docs/scrin/` |
+| Correction puis succès du pipeline après l’essai SAST | Réussi après retrait du fichier temporaire; build, Semgrep et Gitleaks verts |
+| Attestation sur la PR de test | Ignorée, conformément à la condition push sur `main` |
+| Captures des jobs en échec et après correction | À conserver localement dans `docs/scrin/` |
 
 Références : [codes de sortie de Semgrep CE](https://docs.semgrep.dev/customize-semgrep-ce), [GitHub Artifact Attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
