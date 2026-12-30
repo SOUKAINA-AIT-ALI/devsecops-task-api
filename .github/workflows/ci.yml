@@ -9,8 +9,81 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  changes:
+    name: Detect changed files
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      frontend_only: ${{ steps.filter.outputs.frontend_only }}
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Classer les fichiers modifiés
+        id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+          frontend_changed=false
+          frontend_only=true
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in
+              frontend/*) frontend_changed=true ;;
+              *) frontend_only=false ;;
+            esac
+          done <<< "$files"
+
+          if [ -z "$files" ]; then
+            frontend_only=false
+          fi
+
+          echo "frontend=$frontend_changed" >> "$GITHUB_OUTPUT"
+          echo "frontend_only=$frontend_only" >> "$GITHUB_OUTPUT"
+
+  frontend:
+    name: Frontend CI
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Installer Node.js 22
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci
+        working-directory: frontend
+
+      - name: Vérifier le lint
+        run: npm run lint
+        working-directory: frontend
+
+      - name: Construire le frontend
+        run: npm run build
+        working-directory: frontend
+
   build:
+    needs: changes
+    if: needs.changes.outputs.frontend_only != 'true'
     runs-on: windows-latest
 
     steps:
@@ -50,6 +123,8 @@ jobs:
 
   semgrep:
     name: Analyse SAST Semgrep
+    needs: changes
+    if: needs.changes.outputs.frontend_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Récupérer le code
