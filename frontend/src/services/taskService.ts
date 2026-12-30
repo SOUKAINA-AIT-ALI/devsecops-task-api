@@ -1,5 +1,5 @@
 
-import axios from 'axios'
+import api from './api'
 
 export interface Task {
     id: number
@@ -15,28 +15,6 @@ export type CreateTaskRequest = {
     completed: boolean
     deadline?: string | null
 }
-
-const api = axios.create({
-    baseURL: '/api',
-    headers: {
-        'Content-Type': 'application/json',
-    },
-})
-
-api.interceptors.request.use(config => {
-    const token = sessionStorage.getItem('taskflow_token')
-    if (token) config.headers.Authorization = `Bearer ${token}`
-    return config
-})
-
-api.interceptors.response.use(response => response, error => {
-    if (error.response?.status === 401) {
-        sessionStorage.removeItem('taskflow_token')
-        sessionStorage.removeItem('taskflow_user')
-        if (window.location.pathname !== '/login') window.location.assign('/login')
-    }
-    return Promise.reject(error)
-})
 
 // Récupérer toutes les tâches
 export const getTasks = async (): Promise<Task[]> => {
