@@ -1,13 +1,21 @@
 import { useMemo, useState } from 'react'
-import { CheckCircle2, Circle, ListTodo, Plus, Search, Trash2 } from 'lucide-react'
+import { CheckCircle2, Circle, ListTodo, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import DeleteTaskModal from '../components/DeleteTaskModal'
 import TaskFormModal from '../components/TaskFormModal'
 import { useTasks } from '../context/TasksContext'
+import type { Task } from '../services/taskService'
+
+function formatDeadline(deadline: string | null) {
+  return deadline ? new Date(`${deadline}T00:00:00`).toLocaleDateString('fr-FR') : 'Sans échéance'
+}
 
 function Tasks() {
   const { tasks, loading, error, updateTask, removeTask } = useTasks()
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('Toutes')
   const [showForm, setShowForm] = useState(false)
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null)
   const [actionError, setActionError] = useState('')
 
   const filteredTasks = useMemo(() => tasks.filter(task => {
@@ -21,7 +29,7 @@ function Tasks() {
     if (!task) return
     setActionError('')
     try {
-      await updateTask(id, { title: task.title, description: task.description ?? '', completed: !completed })
+      await updateTask(id, { title: task.title, description: task.description ?? '', completed: !completed, deadline: task.deadline })
     } catch (err) {
       console.error('Erreur de modification :', err)
       setActionError('Impossible de modifier le statut de cette tâche.')
@@ -29,21 +37,15 @@ function Tasks() {
   }
 
   async function deleteTask(id: number) {
-    if (!window.confirm('Voulez-vous vraiment supprimer cette tâche ?')) return
     setActionError('')
-    try {
-      await removeTask(id)
-    } catch (err) {
-      console.error('Erreur de suppression :', err)
-      setActionError('Impossible de supprimer cette tâche.')
-    }
+    await removeTask(id)
   }
 
   return (
     <div className="page-content">
       <section className="welcome-section">
         <div><p className="eyebrow">ORGANISATION</p><h1>Mes tâches</h1><p className="welcome-subtitle">Retrouvez, recherchez et gérez toutes vos tâches.</p></div>
-        <button className="primary-button" onClick={() => setShowForm(true)}><Plus size={18} /> Nouvelle tâche</button>
+        <button className="primary-button" onClick={() => { setEditingTask(null); setShowForm(true) }}><Plus size={18} /> Nouvelle tâche</button>
       </section>
       {(error || actionError) && <div className="error-banner" role="alert">{actionError || error}</div>}
       <section className="tasks-section">
@@ -58,12 +60,17 @@ function Tasks() {
               <button className="task-check" onClick={() => void toggleTask(task.id, task.completed)} aria-label="Modifier le statut">{task.completed ? <CheckCircle2 size={22} /> : <Circle size={22} />}</button>
               <div className="task-details"><strong>{task.title}</strong><p>{task.description || 'Aucune description'}</p></div>
               <span className={`status-pill ${task.completed ? 'status-done' : 'status-pending'}`}>{task.completed ? 'Terminée' : 'En cours'}</span>
-              <button className="delete-button" onClick={() => void deleteTask(task.id)} aria-label={`Supprimer ${task.title}`} title="Supprimer"><Trash2 size={18} /></button>
+              <span className="task-date">{formatDeadline(task.deadline)}</span>
+              <div className="task-actions">
+                <button className="edit-button" onClick={() => { setEditingTask(task); setShowForm(true) }} aria-label={`Modifier ${task.title}`} title="Modifier"><Pencil size={17} /></button>
+                <button className="delete-button" onClick={() => setDeletingTask(task)} aria-label={`Supprimer ${task.title}`} title="Supprimer"><Trash2 size={18} /></button>
+              </div>
             </article>
           ))}
         </div>
       </section>
-      {showForm && <TaskFormModal onClose={() => setShowForm(false)} />}
+      {showForm && <TaskFormModal key={editingTask?.id ?? 'new'} task={editingTask ?? undefined} onClose={() => setShowForm(false)} />}
+      {deletingTask && <DeleteTaskModal title={deletingTask.title} onClose={() => setDeletingTask(null)} onConfirm={() => deleteTask(deletingTask.id)} />}
     </div>
   )
 }
