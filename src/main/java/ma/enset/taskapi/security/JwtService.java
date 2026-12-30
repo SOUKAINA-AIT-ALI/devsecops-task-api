@@ -8,9 +8,7 @@ import java.time.Instant;
 import java.util.Date;
 import ma.enset.taskapi.model.AppUser;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 
-@Service
 public class JwtService {
     private final Key key; private final long expirationMs;
     public JwtService(@Value("${app.jwt.secret}") String secret, @Value("${app.jwt.expiration-ms:3600000}") long expirationMs) {
