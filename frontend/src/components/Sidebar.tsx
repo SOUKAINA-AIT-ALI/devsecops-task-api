@@ -5,6 +5,7 @@ import {
   ListTodo,
   MoreHorizontal,
   Settings,
+  ShieldCheck,
   TrendingUp,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
@@ -39,6 +40,7 @@ function Sidebar({ taskCount, menuOpen, onNavigate }: SidebarProps) {
         </div>
 
         <div className="sidebar-bottom">
+          <NavLink to="/security" onClick={onNavigate} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}><ShieldCheck size={19} /> Sécurité</NavLink>
           <NavLink to="/settings" onClick={onNavigate} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
             <Settings size={19} /> Paramètres
           </NavLink>
@@ -49,7 +51,7 @@ function Sidebar({ taskCount, menuOpen, onNavigate }: SidebarProps) {
           </div>
           <div className="user-profile">
             <div className="avatar">FZ</div>
-            <div className="user-info"><strong>Fatima Zahra</strong><span>Administratrice</span></div>
+            <div className="user-info"><strong>TaskFlow user</strong><span>Compte personnel</span></div>
             <MoreHorizontal size={20} />
           </div>
         </div>

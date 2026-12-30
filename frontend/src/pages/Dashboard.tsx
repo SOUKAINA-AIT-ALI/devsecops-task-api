@@ -1,13 +1,21 @@
 import { useMemo, useState } from 'react'
-import { CheckCircle2, Circle, Clock3, ListTodo, MoreHorizontal, Plus, Search, TrendingUp } from 'lucide-react'
+import { CheckCircle2, Circle, Clock3, ListTodo, Pencil, Plus, Search, TrendingUp, Trash2 } from 'lucide-react'
+import DeleteTaskModal from '../components/DeleteTaskModal'
 import TaskFormModal from '../components/TaskFormModal'
 import { useTasks } from '../context/TasksContext'
+import type { Task } from '../services/taskService'
+
+function formatDeadline(deadline: string | null) {
+  return deadline ? new Date(`${deadline}T00:00:00`).toLocaleDateString('fr-FR') : 'Sans échéance'
+}
 
 function Dashboard() {
   const { tasks, loading, error, updateTask, removeTask } = useTasks()
   const [activeFilter, setActiveFilter] = useState('Toutes')
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null)
   const [actionError, setActionError] = useState('')
   const completed = tasks.filter(task => task.completed).length
   const pending = tasks.length - completed
@@ -24,7 +32,7 @@ function Dashboard() {
     if (!task) return
     setActionError('')
     try {
-      await updateTask(id, { title: task.title, description: task.description ?? '', completed: !completedValue })
+      await updateTask(id, { title: task.title, description: task.description ?? '', completed: !completedValue, deadline: task.deadline })
     } catch (err) {
       console.error('Erreur de modification :', err)
       setActionError('Impossible de modifier cette tâche.')
@@ -32,14 +40,8 @@ function Dashboard() {
   }
 
   async function deleteTask(id: number) {
-    if (!window.confirm('Voulez-vous vraiment supprimer cette tâche ?')) return
     setActionError('')
-    try {
-      await removeTask(id)
-    } catch (err) {
-      console.error('Erreur de suppression :', err)
-      setActionError('Impossible de supprimer cette tâche.')
-    }
+    await removeTask(id)
   }
 
   return (
@@ -51,7 +53,7 @@ function Dashboard() {
           <h1>Bonjour, Fatima Zahra <span>✦</span></h1>
           <p className="welcome-subtitle">Voici un aperçu de vos tâches et de votre progression.</p>
         </div>
-        <button className="primary-button" onClick={() => setShowForm(true)}><Plus size={19} /> Nouvelle tâche</button>
+        <button className="primary-button" onClick={() => { setEditingTask(null); setShowForm(true) }}><Plus size={19} /> Nouvelle tâche</button>
       </section>
 
       <section className="stats-grid">
@@ -64,7 +66,7 @@ function Dashboard() {
       <section className="tasks-section">
         <div className="section-heading">
           <div><h2>Mes tâches</h2><p>Organisez votre travail et suivez vos activités.</p></div>
-          <button className="secondary-button" onClick={() => setShowForm(true)}><Plus size={17} /> Ajouter</button>
+          <button className="secondary-button" onClick={() => { setEditingTask(null); setShowForm(true) }}><Plus size={17} /> Ajouter</button>
         </div>
         <div className="task-toolbar">
           <div className="filter-tabs">{['Toutes', 'En cours', 'Terminées'].map(filter => <button key={filter} className={`filter-tab ${activeFilter === filter ? 'selected' : ''}`} onClick={() => setActiveFilter(filter)}>{filter}</button>)}</div>
@@ -76,15 +78,19 @@ function Dashboard() {
             <article className={`task-item ${task.completed ? 'task-completed' : ''}`} key={task.id}>
               <button className="task-check" onClick={() => void toggleTask(task.id, task.completed)} aria-label={task.completed ? 'Marquer comme non terminée' : 'Terminer la tâche'}>{task.completed ? <CheckCircle2 size={22} /> : <Circle size={22} />}</button>
               <div className="task-details"><strong>{task.title}</strong><p>{task.description || 'Aucune description'}</p></div>
-              <span className="priority priority-moyenne">{task.completed ? 'Terminée' : 'En cours'}</span>
-              <span className="task-date">—</span>
-              <button className="delete-button" onClick={() => void deleteTask(task.id)} aria-label={`Supprimer ${task.title}`} title="Supprimer"><MoreHorizontal size={20} /></button>
+              <span className={`status-pill ${task.completed ? 'status-done' : 'status-pending'}`}>{task.completed ? 'Terminée' : 'En cours'}</span>
+              <span className="task-date">{formatDeadline(task.deadline)}</span>
+              <div className="task-actions">
+                <button className="edit-button" onClick={() => { setEditingTask(task); setShowForm(true) }} aria-label={`Modifier ${task.title}`} title="Modifier"><Pencil size={17} /></button>
+                <button className="delete-button" onClick={() => setDeletingTask(task)} aria-label={`Supprimer ${task.title}`} title="Supprimer"><Trash2 size={18} /></button>
+              </div>
             </article>
           ))}
         </div>
       </section>
       <footer className="footer"><span>© 2026 TaskFlow</span><span>Gestion des tâches · DevSecOps Project</span></footer>
-      {showForm && <TaskFormModal onClose={() => setShowForm(false)} />}
+      {showForm && <TaskFormModal key={editingTask?.id ?? 'new'} task={editingTask ?? undefined} onClose={() => setShowForm(false)} />}
+      {deletingTask && <DeleteTaskModal title={deletingTask.title} onClose={() => setDeletingTask(null)} onConfirm={() => deleteTask(deletingTask.id)} />}
     </div>
   )
 }
